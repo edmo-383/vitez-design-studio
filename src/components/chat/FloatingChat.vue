@@ -22,7 +22,7 @@ const panels = useMessages('panels')
     <header class="flex h-9 shrink-0 items-center justify-between border-b border-border px-2">
       <span class="flex items-center gap-1.5 text-xs font-medium text-surface">
         <icon-lucide-sparkles class="size-3.5" aria-hidden="true" />
-        {{ panels.ai }}
+        Designer
       </span>
       <IconButton
         :label="editor.closeChat"

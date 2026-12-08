@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import type { UIMessage } from 'ai'
 
 import { documentChat } from '@/app/ai/chat/document'
+import { showChatPanel, toggleChatPanel } from '@/app/ai/chat/panel'
 import { refreshAIProviderStatus, setAPIKey } from '@/app/ai/chat/storage'
 import {
   designCustomAPIType,
@@ -179,8 +180,17 @@ export function initVitezBridge(): void {
       activeStopChat?.()
     } else if (data.type === 'vitez:toggle-studio-sidebar') {
       toggleStudioSidebar(typeof data.collapsed === 'boolean' ? data.collapsed : undefined)
+    } else if (data.type === 'vitez:toggle-designer-panel') {
+      if (!activeTab.value || activeTab.value.kind !== 'document') {
+        createDocumentTab('design')
+        setTimeout(() => showChatPanel(), 150)
+      } else {
+        const store = getActiveEditorStoreOrNull()
+        if (store) toggleChatPanel(store, false)
+      }
     } else if (data.type === 'vitez:new-canvas') {
       createDocumentTab('design')
+      setTimeout(() => showChatPanel(), 150)
     }
   })
 
