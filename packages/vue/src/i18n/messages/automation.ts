@@ -2,7 +2,7 @@ import { params } from '@nanostores/i18n'
 
 export const automationMessageDefaults = {
   aiToolAccessDescription:
-    'Choose tools for direct AI model connections. ACP and Pi agents use MCP access instead.',
+    'Choose which tools Designer AI can use on the canvas.',
   mcpToolAccessDescription:
     'Choose tools advertised by the local server to connected agents and clients.',
   aiToolsNotice:

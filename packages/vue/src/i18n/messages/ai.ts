@@ -27,7 +27,7 @@ export const aiMessageDefaults = {
   maxAgentSteps: 'Maximum steps per message',
   maxAgentStepsCustom: 'Custom…',
   maxAgentStepsHint:
-    'For built-in AI only; ACP and Pi control their own limits. Saved on Enter or when you leave the field, and applied to the next message. Higher limits can increase cost.',
+    'Controls maximum tool steps per AI turn. Saved on Enter or when you leave the field, and applied to the next message. Higher limits can increase cost.',
   maxAgentStepsRange: params('Enter a whole number from {min} to {max}.'),
   reasoningDisplay: 'Reasoning display',
   reasoningCollapsed: 'Collapsed by default',
@@ -466,7 +466,7 @@ export const aiMessageDefaults = {
   chatReferenceCommands: 'Commands',
   openSkillSettings: params('Open skill “{name}”'),
   skillsDescription:
-    'Instructions the AI chat loads when a request matches their description. Upload a ZIP of a skill’s folder or a SKILL.md, or use the skills your coding agents installed.',
+    'Instructions the AI chat loads when a request matches their description. Upload a ZIP of a skill’s folder or a SKILL.md, to customize how Designer AI works.',
   skillsEnabledCount: params('{enabled} of {total} enabled'),
   searchSkills: 'Search skills',
   noMatchingSkills: 'No skills match your search.',
