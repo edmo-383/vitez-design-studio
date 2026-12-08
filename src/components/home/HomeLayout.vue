@@ -7,7 +7,7 @@
 
 <template>
   <div class="flex min-h-0 flex-1 bg-canvas text-surface">
-    <div class="hidden md:flex">
+    <div class="hidden md:flex" data-studio-sidebar>
       <slot name="sidebar" />
     </div>
     <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">

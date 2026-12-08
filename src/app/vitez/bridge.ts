@@ -121,7 +121,28 @@ async function driveCanvas(prompt: string, requestId: string): Promise<void> {
   }
 }
 
+function ensureSidebarCollapseStyle(): void {
+  if (document.getElementById('vitez-studio-sidebar-style')) return
+  const style = document.createElement('style')
+  style.id = 'vitez-studio-sidebar-style'
+  style.textContent = 'html.vitez-studio-sidebar-collapsed [data-studio-sidebar] { display: none !important; }'
+  document.head.appendChild(style)
+}
+
+function toggleStudioSidebar(forceCollapsed?: boolean): void {
+  ensureSidebarCollapseStyle()
+  const store = getActiveEditorStoreOrNull()
+  if (store) {
+    store.state.showUI = typeof forceCollapsed === 'boolean' ? !forceCollapsed : !store.state.showUI
+    return
+  }
+  const root = document.documentElement
+  const next = typeof forceCollapsed === 'boolean' ? forceCollapsed : !root.classList.contains('vitez-studio-sidebar-collapsed')
+  root.classList.toggle('vitez-studio-sidebar-collapsed', next)
+}
+
 export function initVitezBridge(): void {
+  ensureSidebarCollapseStyle()
   const savedModel = localStorage.getItem('vitez:design-studio:model') || undefined
   applyVitezModel(savedModel)
 
@@ -144,6 +165,8 @@ export function initVitezBridge(): void {
       void driveCanvas(data.prompt, reqId)
     } else if (data.type === 'vitez:stop-canvas') {
       activeStopChat?.()
+    } else if (data.type === 'vitez:toggle-studio-sidebar') {
+      toggleStudioSidebar(typeof data.collapsed === 'boolean' ? data.collapsed : undefined)
     } else if (data.type === 'vitez:new-canvas') {
       createDocumentTab('design')
     }
