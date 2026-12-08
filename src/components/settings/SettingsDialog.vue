@@ -84,7 +84,6 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
       { value: 'general', label: settings.value.general, icon: IconSettings },
       { value: 'editor', label: settings.value.editor, icon: IconPenTool },
       { value: 'fonts', label: settings.value.fonts, icon: IconType },
-      { value: 'storage', label: settings.value.storage, icon: IconDatabase },
       { value: 'notifications', label: settings.value.notifications, icon: IconBell },
       ...(CLOUD_INCLUDED
         ? [{ value: 'cloud' as const, label: settings.value.cloud, icon: IconCloud }]

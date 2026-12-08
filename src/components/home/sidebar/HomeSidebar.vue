@@ -94,7 +94,7 @@ const workspaceLocations = computed(() =>
         </button>
       </div>
 
-      <div v-if="cloud" :class="ui.group()">
+      <div v-if="false" :class="ui.group()">
         <div :class="ui.header()">
           <span :class="ui.title()">{{ t.productName }}</span>
           <div v-if="account" :class="ui.actions()">
@@ -207,7 +207,7 @@ const workspaceLocations = computed(() =>
         </div>
       </div>
 
-      <div v-if="storage" :class="ui.group()">
+      <div v-if="false" :class="ui.group()">
         <div :class="ui.header()">
           <span :class="ui.title()">{{ t.homeStorage }}</span>
           <IconButton :label="t.homeStorageSettings" @click="emit('storageSettings')">
