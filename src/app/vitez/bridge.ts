@@ -1,138 +1,155 @@
-import { watch } from 'vue'
-import type { UIMessage } from 'ai'
+import * as v from "valibot"
 
-import { documentChat } from '@/app/ai/chat/document'
-import { showChatPanel, toggleChatPanel } from '@/app/ai/chat/panel'
-import { refreshAIProviderStatus, setAPIKey } from '@/app/ai/chat/storage'
+import { showChatPanel, toggleChatPanel } from "@/app/ai/chat/panel"
+import { refreshAIProviderStatus } from "@/app/ai/chat/storage"
 import {
-  designCustomAPIType,
-  designCustomBaseURL,
-  designCustomModelID,
-  designModelID,
-  designProviderID,
-} from '@/app/ai/models'
-import { getActiveEditorStoreOrNull } from '@/app/editor/active-store'
-import { applyPageTheme, THEME_STORAGE_KEY } from '@/app/settings/theme'
-import { fitPageToViewport } from '@/app/document/io/browser'
-import { activeTab, createDocumentTab } from '@/app/tabs/state'
+  DEFAULT_MAX_OUTPUT_TOKENS,
+  aiModelSettings,
+  modelSettingsSnapshot,
+  replaceAIModelSettings,
+  setModelConnectionAPIKey,
+  type AIModelConnection,
+  type AIModelProfile,
+  type AIModelProfileId,
+  type AIModelRoleAssignment,
+} from "@/app/ai/models"
+import { fitPageToViewport } from "@/app/document/io/browser"
+import { getActiveEditorStoreOrNull } from "@/app/editor/active-store"
+import { applyPageTheme } from "@/app/settings/theme"
+import { activeTab, createDocumentTab } from "@/app/tabs/state"
 
-function applyVitezModel(modelId?: string): void {
-  const baseURL = window.location.origin + '/api/design-studio/v1'
-  designProviderID.value = 'openai-compatible'
-  designCustomBaseURL.value = baseURL
-  designCustomAPIType.value = 'completions'
-  if (modelId && modelId.trim()) {
-    designCustomModelID.value = modelId.trim()
-    designModelID.value = modelId.trim()
-  }
-  void setAPIKey('vitez-session')
-    .then(() => refreshAIProviderStatus())
-    .catch(() => undefined)
+const VITEZ_CONNECTION_ID = "connection-vitez"
+const PANEL_OPEN_AFTER_TAB_CREATE_MS = 150
+
+const vitezModelsResponseSchema = v.object({
+  data: v.optional(
+    v.array(
+      v.object({
+        id: v.string(),
+        name: v.optional(v.string()),
+      }),
+    ),
+  ),
+  defaultModel: v.optional(v.string()),
+})
+
+const vitezMessageSchema = v.object({
+  type: v.string(),
+  theme: v.optional(v.picklist(["dark", "light"])),
+  collapsed: v.optional(v.boolean()),
+})
+
+function vitezProfileId(modelId: string): AIModelProfileId {
+  const slug = modelId
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return `model-vitez-${slug || "default"}`
 }
 
-function postParent(payload: Record<string, unknown>): void {
+function resolveAssignment(
+  current: AIModelRoleAssignment,
+  validIds: Set<string>,
+  fallback: AIModelRoleAssignment,
+): AIModelRoleAssignment {
+  if (current === "design" || current === null) return current
+  return validIds.has(current) ? current : fallback
+}
+
+async function syncVitezModels(): Promise<void> {
+  try {
+    const res = await fetch(`${window.location.origin}/api/design-studio/v1/models`, {
+      credentials: "include",
+    })
+    if (!res.ok) return
+    const text = await res.text()
+    const parsed = v.safeParse(v.pipe(v.string(), v.parseJson(), vitezModelsResponseSchema), text)
+    if (!parsed.success) return
+    const items = (parsed.output.data ?? []).filter((m) => m.id.trim().length > 0)
+    if (!items.length) return
+
+    const snapshot = modelSettingsSnapshot()
+    const vitezBaseURL = `${window.location.origin}/api/design-studio/v1`
+    const vitezConnection: AIModelConnection = {
+      id: VITEZ_CONNECTION_ID,
+      providerID: "openai-compatible",
+      customBaseURL: vitezBaseURL,
+      customAPIType: "completions",
+      credentialProfileId: VITEZ_CONNECTION_ID,
+    }
+
+    const existingById = new Map(snapshot.models.map((p) => [p.id, p]))
+    const vitezProfiles: AIModelProfile[] = items.map((item) => {
+      const id = vitezProfileId(item.id)
+      const prev = existingById.get(id)
+      return {
+        id,
+        name: (item.name && item.name.trim()) || item.id,
+        connectionId: VITEZ_CONNECTION_ID,
+        modelID: item.id,
+        customModelID: item.id,
+        maxOutputTokens: prev?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+        thinkingLevel: prev?.thinkingLevel ?? "default",
+        capabilities: ["tools", "vision"],
+      }
+    })
+
+    const vitezIds = new Set(vitezProfiles.map((p) => p.id))
+    const customProfiles = snapshot.models.filter((p) => {
+      if (vitezIds.has(p.id)) return false
+      if (p.connectionId === VITEZ_CONNECTION_ID) return false
+      if (p.id === "model-default") return false
+      const conn = snapshot.connections.find((c) => c.id === p.connectionId)
+      if (conn && conn.customBaseURL === vitezBaseURL) return false
+      return true
+    })
+
+    const allModels = [...vitezProfiles, ...customProfiles]
+    const usedConnectionIds = new Set(allModels.map((p) => p.connectionId))
+    const preservedConnections = snapshot.connections.filter(
+      (c) => c.id !== VITEZ_CONNECTION_ID && usedConnectionIds.has(c.id),
+    )
+    const connections = [vitezConnection, ...preservedConnections]
+
+    const allModelIds = new Set(allModels.map((p) => p.id))
+    const defaultModel = parsed.output.defaultModel
+    const defaultId =
+      defaultModel && allModelIds.has(vitezProfileId(defaultModel))
+        ? vitezProfileId(defaultModel)
+        : vitezProfiles[0].id
+    const currentDesign = aiModelSettings.value.assignments.design
+    const designId = allModelIds.has(currentDesign) ? currentDesign : defaultId
+
+    replaceAIModelSettings({
+      version: 1,
+      connections,
+      models: allModels,
+      assignments: {
+        design: designId,
+        review: resolveAssignment(snapshot.assignments.review, allModelIds, "design"),
+        fast: resolveAssignment(snapshot.assignments.fast, allModelIds, "design"),
+        vision: resolveAssignment(snapshot.assignments.vision, allModelIds, "design") ?? "design",
+      },
+    })
+
+    await setModelConnectionAPIKey(VITEZ_CONNECTION_ID, "vitez-session")
+    await refreshAIProviderStatus()
+  } catch {
+    void 0
+  }
+}
+
+function postParent(payload: { type: string }): void {
   if (window.parent && window.parent !== window) {
     window.parent.postMessage(payload, window.location.origin)
   }
 }
 
-function summarizeAssistantMessage(msg: UIMessage | undefined): { text: string; tools: string[] } {
-  if (!msg || !Array.isArray(msg.parts)) return { text: '', tools: [] }
-  const texts: string[] = []
-  const tools: string[] = []
-  for (const part of msg.parts as Array<Record<string, unknown>>) {
-    if (part.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
-      texts.push(part.text)
-    } else if (typeof part.type === 'string' && (part.type.startsWith('tool-') || part.type === 'dynamic-tool')) {
-      const name = typeof part.toolName === 'string' ? part.toolName : part.type.replace(/^tool-/, '')
-      if (name && !tools.includes(name)) tools.push(name)
-    }
-  }
-  return { text: texts.join('\n\n'), tools }
-}
-
-let activeStopWatcher: (() => void) | null = null
-let activeStopChat: (() => void) | null = null
-
-async function driveCanvas(prompt: string, requestId: string): Promise<void> {
-  try {
-    if (!activeTab.value || activeTab.value.kind !== 'document') {
-      createDocumentTab('design')
-      await new Promise((r) => setTimeout(r, 200))
-    }
-    let store = getActiveEditorStoreOrNull()
-    if (!store) {
-      createDocumentTab('design')
-      await new Promise((r) => setTimeout(r, 150))
-      store = getActiveEditorStoreOrNull()
-    }
-    if (!store) {
-      postParent({
-        type: 'vitez:canvas-update',
-        requestId,
-        status: 'error',
-        error: 'Could not open a canvas tab.',
-      })
-      return
-    }
-    const docChat = documentChat(store)
-    let chat = docChat.chat.value
-    if (!chat) {
-      chat = await docChat.session.ensureChat()
-      if (chat) docChat.chat.value = chat
-    }
-    if (!chat) {
-      postParent({
-        type: 'vitez:canvas-update',
-        requestId,
-        status: 'error',
-        error: 'Canvas AI session could not initialize. Try reloading Design Studio.',
-      })
-      return
-    }
-
-    activeStopWatcher?.()
-    activeStopChat = () => void chat.stop().catch(() => undefined)
-
-    const emitSnapshot = (overrideStatus?: string) => {
-      const msgs = chat.messages
-      const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant')
-      const { text, tools } = summarizeAssistantMessage(lastAssistant)
-      postParent({
-        type: 'vitez:canvas-update',
-        requestId,
-        status: overrideStatus ?? chat.status,
-        text,
-        tools,
-        error: chat.error ? String(chat.error.message || chat.error) : undefined,
-      })
-    }
-
-    activeStopWatcher = watch(
-      () => [chat.status, chat.messages.length, JSON.stringify(chat.messages.at(-1)?.parts ?? [])],
-      () => emitSnapshot(),
-      { flush: 'post' },
-    )
-
-    postParent({ type: 'vitez:canvas-update', requestId, status: 'submitted', text: '', tools: [] })
-    await chat.sendMessage({ text: prompt })
-    try { fitPageToViewport(store) } catch { void 0 }
-    emitSnapshot(chat.status === 'error' ? 'error' : 'ready')
-  } catch (err) {
-    postParent({
-      type: 'vitez:canvas-update',
-      requestId,
-      status: 'error',
-      error: err instanceof Error ? err.message : String(err),
-    })
-  }
-}
-
 function ensureSidebarCollapseStyle(): void {
-  if (document.getElementById('vitez-studio-sidebar-style')) return
-  const style = document.createElement('style')
-  style.id = 'vitez-studio-sidebar-style'
-  style.textContent = 'html.vitez-studio-sidebar-collapsed [data-studio-sidebar] { display: none !important; }'
+  if (document.getElementById("vitez-studio-sidebar-style")) return
+  const style = document.createElement("style")
+  style.id = "vitez-studio-sidebar-style"
+  style.textContent = "html.vitez-studio-sidebar-collapsed [data-studio-sidebar] { display: none !important; }"
   document.head.appendChild(style)
 }
 
@@ -140,59 +157,65 @@ function toggleStudioSidebar(forceCollapsed?: boolean): void {
   ensureSidebarCollapseStyle()
   const store = getActiveEditorStoreOrNull()
   if (store) {
-    store.state.showUI = typeof forceCollapsed === 'boolean' ? !forceCollapsed : !store.state.showUI
+    store.state.showUI = typeof forceCollapsed === "boolean" ? !forceCollapsed : !store.state.showUI
     return
   }
   const root = document.documentElement
-  const next = typeof forceCollapsed === 'boolean' ? forceCollapsed : !root.classList.contains('vitez-studio-sidebar-collapsed')
-  root.classList.toggle('vitez-studio-sidebar-collapsed', next)
+  const next =
+    typeof forceCollapsed === "boolean"
+      ? forceCollapsed
+      : !root.classList.contains("vitez-studio-sidebar-collapsed")
+  root.classList.toggle("vitez-studio-sidebar-collapsed", next)
+}
+
+async function clearServiceWorkers(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations()
+    await Promise.all(regs.map((r) => r.unregister()))
+  } catch {
+    void 0
+  }
 }
 
 export function initVitezBridge(): void {
-  if ('serviceWorker' in navigator) {
-    void navigator.serviceWorker.getRegistrations().then((regs) => {
-      for (const r of regs) void r.unregister()
-    }).catch(() => undefined)
-  }
-
+  void clearServiceWorkers()
   ensureSidebarCollapseStyle()
-  const savedModel = localStorage.getItem('vitez:design-studio:model') || undefined
-  applyVitezModel(savedModel)
+  void syncVitezModels()
 
-  window.addEventListener('message', (event: MessageEvent) => {
+  window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return
-    const data = event.data as Record<string, unknown> | null
-    if (!data || typeof data !== 'object') return
+    const parsed = v.safeParse(vitezMessageSchema, event.data)
+    if (!parsed.success) return
+    const data = parsed.output
 
-    if (data.type === 'vitez:set-theme' && (data.theme === 'dark' || data.theme === 'light')) {
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, data.theme)
-      } catch {
-        void 0
-      }
+    if (data.type === "vitez:set-theme" && data.theme) {
       applyPageTheme(data.theme)
-    } else if (data.type === 'vitez:set-model' && typeof data.modelId === 'string') {
-      applyVitezModel(data.modelId)
-    } else if (data.type === 'vitez:drive-canvas' && typeof data.prompt === 'string') {
-      const reqId = typeof data.requestId === 'string' ? data.requestId : String(Date.now())
-      void driveCanvas(data.prompt, reqId)
-    } else if (data.type === 'vitez:stop-canvas') {
-      activeStopChat?.()
-    } else if (data.type === 'vitez:toggle-studio-sidebar') {
-      toggleStudioSidebar(typeof data.collapsed === 'boolean' ? data.collapsed : undefined)
-    } else if (data.type === 'vitez:toggle-designer-panel') {
-      if (!activeTab.value || activeTab.value.kind !== 'document') {
-        createDocumentTab('design')
-        setTimeout(() => showChatPanel(), 150)
+    } else if (data.type === "vitez:toggle-studio-sidebar") {
+      toggleStudioSidebar(data.collapsed)
+    } else if (data.type === "vitez:toggle-designer-panel") {
+      if (!activeTab.value || activeTab.value.kind !== "document") {
+        createDocumentTab("design")
+        setTimeout(() => showChatPanel(), PANEL_OPEN_AFTER_TAB_CREATE_MS)
       } else {
         const store = getActiveEditorStoreOrNull()
         if (store) toggleChatPanel(store, false)
       }
-    } else if (data.type === 'vitez:new-canvas') {
-      createDocumentTab('design')
-      setTimeout(() => showChatPanel(), 150)
+    } else if (data.type === "vitez:new-canvas") {
+      createDocumentTab("design")
+      setTimeout(() => {
+        const store = getActiveEditorStoreOrNull()
+        if (store) {
+          try {
+            fitPageToViewport(store)
+          } catch {
+            void 0
+          }
+        }
+        showChatPanel()
+      }, PANEL_OPEN_AFTER_TAB_CREATE_MS)
     }
   })
 
-  postParent({ type: 'vitez:studio-ready' })
+  postParent({ type: "vitez:studio-ready" })
 }
