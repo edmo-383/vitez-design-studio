@@ -2,23 +2,23 @@ import { count, params } from '@nanostores/i18n'
 
 /** Copy for the pages a Cloud server shows on its own address. */
 export const cloudPortalMessageDefaults = {
-  productName: 'OpenPencil Cloud',
+  productName: 'Vitez Design Studio',
   help: 'Help',
   loading: 'Loading…',
   unavailableTitle: 'This server isn’t answering',
   unavailableDescription: 'Check the address, or try again in a moment.',
   tryAgain: 'Try again',
 
-  welcomeTitle: 'Design together in OpenPencil',
+  welcomeTitle: 'Design together in Vitez Design Studio',
   welcomeDescription: 'Keep your files on this server, share them, and edit them with others live.',
   useWithoutAccount: 'Use without an account',
   withoutAccountNote: 'Without an account, files stay on this device.',
   openEditor: 'Open editor',
 
-  signInTitle: 'Sign in to OpenPencil Cloud',
+  signInTitle: 'Sign in to Vitez Design Studio',
   signUpTitle: 'Create your account',
   returnsTo: params('Then you go back to {destination}.'),
-  returnsToDesktop: 'the OpenPencil app',
+  returnsToDesktop: 'the Vitez Design Studio app',
   returnsToEditor: 'the editor',
   /** A sign-in provider's button; `provider` is its name, such as Google. */
   continueWith: params('Continue with {provider}'),
@@ -37,11 +37,11 @@ export const cloudPortalMessageDefaults = {
   errorPasswordTooShort: params('Use at least {count} characters.'),
   errorPasswordsDiffer: 'The passwords don’t match.',
   verifiedTitle: 'Email verified',
-  verifiedDescription: 'Go back to OpenPencil to finish signing in. You can close this tab.',
+  verifiedDescription: 'Go back to Vitez Design Studio to finish signing in. You can close this tab.',
   signIn: 'Sign in',
   createAccount: 'Create account',
   haveAccount: 'Already have an account?',
-  newHere: 'New to OpenPencil Cloud?',
+  newHere: 'New to Vitez Design Studio?',
   createAnAccount: 'Create an account',
   approvalTitle: 'An administrator reviews new accounts',
   approvalDescription: 'You can sign in once your request is approved. We email you when it is.',
@@ -120,22 +120,22 @@ export const cloudPortalMessageDefaults = {
   resetSentTitle: 'Check your email',
   resetSentDescription: params('If {email} has an account here, a reset link is on its way.'),
 
-  deviceTitle: 'Sign in to the OpenPencil app?',
-  deviceDescription: params('The OpenPencil app asks to use your account, {email}.'),
+  deviceTitle: 'Sign in to the Vitez Design Studio app?',
+  deviceDescription: params('The Vitez Design Studio app asks to use your account, {email}.'),
   deviceCheckCode: 'Check that the app shows this code',
   deviceWarningTitle: 'Only approve a sign-in you started',
   deviceWarningDescription:
-    'If you didn’t just sign in to OpenPencil on a computer, deny this request.',
+    'If you didn’t just sign in to Vitez Design Studio on a computer, deny this request.',
   approve: 'Approve',
   deny: 'Deny',
   deviceApprovedTitle: 'You’re signed in',
   deviceApprovedDescription:
-    'Go back to the OpenPencil app; it has already picked this up. You can close this tab.',
+    'Go back to the Vitez Design Studio app; it has already picked this up. You can close this tab.',
   deviceDeniedTitle: 'Sign-in denied',
   deviceDeniedDescription:
     'The app wasn’t signed in. If you didn’t start this, someone may know your password; change it in your account settings.',
   deviceExpiredTitle: 'This code has expired',
-  deviceExpiredDescription: 'Start signing in from the OpenPencil app again to get a new code.',
+  deviceExpiredDescription: 'Start signing in from the Vitez Design Studio app again to get a new code.',
   accountSettings: 'Account settings',
 
   sectionAccount: 'Your account',
@@ -244,7 +244,7 @@ export const cloudPortalMessageDefaults = {
   signOutOtherSessionsDescription:
     'Every browser and app signed in to your account, except this one, has to sign in again.',
   thisSession: 'This session',
-  desktopApp: 'OpenPencil app',
+  desktopApp: 'Vitez Design Studio app',
   unknownBrowser: 'Unknown browser',
   browserOn: params('{browser} on {system}'),
   lastActive: params('Active {when}'),
@@ -262,7 +262,7 @@ export const cloudPortalMessageDefaults = {
   methodPasskey: 'a passkey',
   methodTwoStep: 'two-step sign-in',
   methodEmailLink: 'an email link',
-  methodDesktop: 'the OpenPencil app',
+  methodDesktop: 'the Vitez Design Studio app',
   methodOther: 'another provider',
 
   waysToSignIn: 'Ways to sign in',
@@ -436,7 +436,7 @@ export const cloudPortalMessageDefaults = {
   serverSection: 'Server',
   serverSectionDescription: 'Set in the server’s configuration file.',
   deployment: 'Deployment',
-  deploymentOfficial: 'OpenPencil Cloud',
+  deploymentOfficial: 'Vitez Design Studio',
   deploymentSelfHosted: 'Self-hosted',
   newAccounts: 'New accounts',
   enrollmentOpen: 'Anyone can join',

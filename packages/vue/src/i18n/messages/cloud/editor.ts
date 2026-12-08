@@ -1,8 +1,8 @@
 import { count, params } from '@nanostores/i18n'
 
-/** Copy for OpenPencil Cloud inside the editor: connecting, sharing, syncing, and Home. */
+/** Copy for Vitez Design Studio inside the editor: connecting, sharing, syncing, and Home. */
 export const cloudMessageDefaults = {
-  productName: 'OpenPencil Cloud',
+  productName: 'Vitez Design Studio',
   continue: 'Continue',
   tryAgain: 'Try again',
   signIn: 'Sign in',
@@ -21,10 +21,10 @@ export const cloudMessageDefaults = {
     'Someone saved a newer version while you had unsent changes. Nothing is lost until you choose.',
 
   // Connect
-  connectHeading: 'Connect to OpenPencil Cloud',
+  connectHeading: 'Connect to Vitez Design Studio',
   connectDescription: 'Keep files in sync across devices and invite people to edit with you.',
   connectServerHeading: 'Connect your team’s server',
-  connectServerDescription: 'Enter the address your team uses for OpenPencil Cloud.',
+  connectServerDescription: 'Enter the address your team uses for Vitez Design Studio.',
   checkingServer: 'Checking the server…',
   signInHeading: params('Sign in to {name}'),
   onHost: params('On {host}.'),
@@ -35,29 +35,29 @@ export const cloudMessageDefaults = {
   deviceHeading: 'Confirm in your browser',
   deviceDescription: params('Approve this sign-in on {host}.'),
   deviceDescriptionNoHost: 'Approve this sign-in on the server.',
-  officialDescription: params('Hosted by OpenPencil · {host}'),
+  officialDescription: params('Hosted by Vitez Design Studio · {host}'),
   selfHostedLabel: 'Your team’s server',
-  selfHostedDescription: 'A self-hosted OpenPencil Cloud',
+  selfHostedDescription: 'A self-hosted Vitez Design Studio',
   serverAddress: 'Server address',
   errorInvalidAddressHeading: 'Enter the server’s web address',
   errorInvalidAddressDescription:
     'Use the address your team gave you, such as https://cloud.example.com.',
   errorUnreachableHeading: 'Couldn’t reach this server',
   errorUnreachableDescription: 'Check the address and your connection, then try again.',
-  errorNotCloudHeading: 'This isn’t an OpenPencil Cloud server',
+  errorNotCloudHeading: 'This isn’t an Vitez Design Studio server',
   errorNotCloudDescription:
-    'The address answered, but not as OpenPencil Cloud. Ask your team for the right one.',
+    'The address answered, but not as Vitez Design Studio. Ask your team for the right one.',
   errorServerOutdatedHeading: 'This server needs an update',
   errorServerOutdatedDescription:
-    'It runs an older version of OpenPencil Cloud than this app supports.',
-  errorEditorOutdatedHeading: 'Update OpenPencil to use this server',
-  errorEditorOutdatedDescription: 'This server needs a newer version of OpenPencil than this one.',
+    'It runs an older version of Vitez Design Studio than this app supports.',
+  errorEditorOutdatedHeading: 'Update Vitez Design Studio to use this server',
+  errorEditorOutdatedDescription: 'This server needs a newer version of Vitez Design Studio than this one.',
   editorOutdatedBanner: params(
-    '{host} needs a newer version of OpenPencil. Update to keep working with your files there.'
+    '{host} needs a newer version of Vitez Design Studio. Update to keep working with your files there.'
   ),
-  updateOpenPencil: 'Update OpenPencil',
+  updateOpenPencil: 'Update Vitez Design Studio',
   movingBanner: params(
-    'OpenPencil is moving to {host} on {date}. Files kept in this browser stay here: save them to Cloud or download them first.'
+    'Vitez Design Studio is moving to {host} on {date}. Files kept in this browser stay here: save them to Cloud or download them first.'
   ),
   movingOpen: 'Open in Cloud',
   errorDeniedHeading: 'Sign-in was denied',
@@ -136,8 +136,8 @@ export const cloudMessageDefaults = {
 
   // Share
   shareHeading: params('Share “{name}”'),
-  shareDescriptionInWorkspace: params('In {workspace} on OpenPencil Cloud'),
-  shareDescription: 'On OpenPencil Cloud',
+  shareDescriptionInWorkspace: params('In {workspace} on Vitez Design Studio'),
+  shareDescription: 'On Vitez Design Studio',
   shareAddPeople: 'Add people by email',
   shareEmailAddress: 'Email address',
   shareNewPeoplePermission: 'Permission for new people',
@@ -313,8 +313,8 @@ export const cloudMessageDefaults = {
   settingsEmptyDescription:
     'Keep files in sync across devices and edit them with others. Documents on this device stay where they are.',
   settingsConnectServer: 'Connect a server',
-  settingsOfficialDescription: 'Hosted by OpenPencil, nothing to set up.',
-  settingsSelfHostedDescription: 'A self-hosted OpenPencil Cloud, at the address your team uses.',
+  settingsOfficialDescription: 'Hosted by Vitez Design Studio, nothing to set up.',
+  settingsSelfHostedDescription: 'A self-hosted Vitez Design Studio, at the address your team uses.',
   settingsOnHome: 'On Home',
   settingsSignInExpired: 'Sign-in expired',
   settingsSignInExpiredFor: params('Sign-in expired for {email}'),
@@ -378,7 +378,7 @@ export const cloudMessageDefaults = {
   homeSignIn: 'Sign in…',
   homeStorage: 'Storage',
   homeStorageSettings: 'Storage settings',
-  homeCloudOnHost: params('OpenPencil Cloud · {host}'),
+  homeCloudOnHost: params('Vitez Design Studio · {host}'),
   homeUsageUsed: params('{used} used'),
   homeUsageOf: params('{used} of {total}'),
   // Every workspace an account owns shares its plan's storage, so this counts all of them.

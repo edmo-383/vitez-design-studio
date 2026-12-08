@@ -98,14 +98,12 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
       { value: 'skills', label: settings.value.skills, icon: IconBookOpen },
       { value: 'prompts', label: settings.value.prompts, icon: IconMessageSquareText },
       { value: 'services', label: settings.value.integrations, icon: IconBlocks },
-      { value: 'mcp', label: settings.value.mcp, icon: IconPlug },
       { value: 'usage', label: settings.value.usage, icon: IconChartNoAxesCombined }
     ]
   },
   {
     label: settings.value.groupDataAndPrivacy,
     sections: [
-      { value: 'privacy', label: settings.value.privacy, icon: IconShield },
       { value: 'diagnostics', label: settings.value.diagnostics, icon: IconActivity }
     ]
   }

@@ -173,17 +173,6 @@ const { connectionState, refresh: refreshAgents } = useModelConnectionStates(sta
               </template>
             </AppActionRow>
           </div>
-          <AppButton
-            color="primary"
-            variant="link"
-            size="xs"
-            class="self-start"
-            data-test-id="settings-run-ai-setup"
-            @click="openAISetup()"
-          >
-            <template #leading><icon-lucide-sparkles class="size-3" /></template>
-            {{ ai.aiSetupRun }}
-          </AppButton>
         </SettingsSection>
 
         <SettingsSection>

@@ -75,6 +75,6 @@ export const libraryPanelMessageDefaults = {
   workspaceLibrariesUnavailable: 'Open a document from a Cloud workspace to use its libraries',
   communityLibraries: 'Community',
   communityLibrariesDescription:
-    'Published by the OpenPencil Cloud gallery for any document to use. New versions the gallery publishes show up as updates.',
+    'Published by the Vitez Design Studio gallery for any document to use. New versions the gallery publishes show up as updates.',
   preferLibrary: 'Prefer this library'
 } as const
