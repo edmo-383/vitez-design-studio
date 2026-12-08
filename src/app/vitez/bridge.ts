@@ -148,6 +148,12 @@ function toggleStudioSidebar(forceCollapsed?: boolean): void {
 }
 
 export function initVitezBridge(): void {
+  if ('serviceWorker' in navigator) {
+    void navigator.serviceWorker.getRegistrations().then((regs) => {
+      for (const r of regs) void r.unregister()
+    }).catch(() => undefined)
+  }
+
   ensureSidebarCollapseStyle()
   const savedModel = localStorage.getItem('vitez:design-studio:model') || undefined
   applyVitezModel(savedModel)
