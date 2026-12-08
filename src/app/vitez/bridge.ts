@@ -1,6 +1,7 @@
 import * as v from "valibot"
 
 import { showChatPanel, toggleChatPanel } from "@/app/ai/chat/panel"
+import { useCollabIdentity } from "@/app/collab/identity"
 import { refreshAIProviderStatus } from "@/app/ai/chat/storage"
 import {
   DEFAULT_MAX_OUTPUT_TOKENS,
@@ -277,12 +278,31 @@ async function syncCoworkerDesignFiles(): Promise<void> {
   }
 }
 
+
+async function syncVitezCollabIdentity(): Promise<void> {
+  try {
+    const res = await fetch(`${window.location.origin}/api/design-studio/v1/collab`, {
+      credentials: "include",
+    })
+    if (!res.ok) return
+    const data = (await res.json()) as { me?: { name?: string } }
+    const realName = data.me?.name?.trim()
+    if (realName) {
+      const identity = useCollabIdentity()
+      if (!identity.hasChosenName.value) identity.setName(realName)
+    }
+  } catch {
+    void 0
+  }
+}
+
 export function initVitezBridge(): void {
   void clearServiceWorkers()
   ensureVitezStyles()
   installCoworkerSessionHeader()
   void syncVitezModels()
   void loadVitezCoworker()
+  void syncVitezCollabIdentity()
   setTimeout(() => void syncCoworkerDesignFiles(), 500)
 
   window.addEventListener("message", (event: MessageEvent) => {
