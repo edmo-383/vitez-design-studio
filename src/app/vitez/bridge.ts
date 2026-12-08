@@ -16,6 +16,7 @@ import {
 import { fitPageToViewport } from "@/app/document/io/browser"
 import { getActiveEditorStoreOrNull } from "@/app/editor/active-store"
 import { applyPageTheme } from "@/app/settings/theme"
+import { openFileInNewTab } from "@/app/tabs"
 import { activeTab, createDocumentTab } from "@/app/tabs/state"
 import { loadVitezCoworker, setVitezCoworkerSession, vitezCoworkerSessionId } from "@/app/vitez/coworker"
 
@@ -230,12 +231,59 @@ async function clearServiceWorkers(): Promise<void> {
   }
 }
 
+
+const syncedDesignKeys = new Set<string>()
+let designSyncInFlight = false
+
+async function syncCoworkerDesignFiles(): Promise<void> {
+  if (designSyncInFlight) return
+  designSyncInFlight = true
+  try {
+    const res = await fetch(`${window.location.origin}/api/design-studio/v1/files`, {
+      credentials: "include",
+    })
+    if (!res.ok) return
+    const data = (await res.json()) as {
+      files?: Array<{ id: string; name: string; updatedAt: number }>
+    }
+    const files = Array.isArray(data.files) ? data.files : []
+    const latest = files[0]
+    if (!latest) return
+    const key = `${latest.id}:${latest.updatedAt}`
+    if (syncedDesignKeys.has(key)) return
+    const dl = await fetch(
+      `${window.location.origin}/api/design-studio/v1/files/download?id=${encodeURIComponent(latest.id)}`,
+      { credentials: "include" },
+    )
+    if (!dl.ok) return
+    const bytes = await dl.arrayBuffer()
+    if (!bytes.byteLength) return
+    syncedDesignKeys.add(key)
+    await openFileInNewTab(new File([bytes], latest.name, { type: "application/octet-stream" }))
+    setTimeout(() => {
+      const store = getActiveEditorStoreOrNull()
+      if (store) {
+        try {
+          fitPageToViewport(store)
+        } catch {
+          void 0
+        }
+      }
+    }, 200)
+  } catch {
+    void 0
+  } finally {
+    designSyncInFlight = false
+  }
+}
+
 export function initVitezBridge(): void {
   void clearServiceWorkers()
   ensureVitezStyles()
   installCoworkerSessionHeader()
   void syncVitezModels()
   void loadVitezCoworker()
+  setTimeout(() => void syncCoworkerDesignFiles(), 500)
 
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return
@@ -247,6 +295,8 @@ export function initVitezBridge(): void {
       applyPageTheme(data.theme)
     } else if (data.type === "vitez:set-coworker-session" && typeof data.sessionId === "string") {
       setVitezCoworkerSession(data.sessionId)
+    } else if (data.type === "vitez:sync-designs") {
+      void syncCoworkerDesignFiles()
     } else if (data.type === "vitez:toggle-studio-sidebar") {
       toggleStudioSidebar(data.collapsed)
     } else if (data.type === "vitez:toggle-designer-panel") {
