@@ -45,6 +45,7 @@ import RecoverySection from '@/components/home/recovery/RecoverySection.vue'
 import HomeSearchActions from '@/components/home/search/HomeSearchActions.vue'
 import HomeLocationMenu from '@/components/home/sidebar/HomeLocationMenu.vue'
 import HomeSidebar from '@/components/home/sidebar/HomeSidebar.vue'
+import { loadVitezDesignFiles, openVitezDesignFile, openingVitezDesignId, vitezDesignFiles } from '@/app/vitez/files'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 
@@ -58,6 +59,7 @@ const view = useLocalStorage<'grid' | 'list'>('open-pencil:home-files-view', 'gr
 /** Which kind of file Home lists, as Figma's file filter picks; a file of unknown kind shows in all. */
 const kindFilter = useLocalStorage<DocumentKindFilter>('open-pencil:home-files-kind', 'all')
 const query = ref('')
+void loadVitezDesignFiles()
 const openError = ref<string | null>(null)
 const storageConfigured = ref(storagePreferencesComplete(activeStorageProviderID.value))
 const places = useHomeLocations()
@@ -293,6 +295,49 @@ function formattedDate(updatedAt: string): string {
       >
         {{ files.noMatchingFiles({ query: query.trim() }) }}
       </p>
+
+      <section
+        v-if="places.location.value.kind === 'recent' && vitezDesignFiles.length"
+        class="mb-6"
+        data-test-id="home-vitez-designs"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold">Product Designer files</h2>
+            <p class="mt-0.5 text-xs text-muted">
+              Designs created by Product Designer and saved in Vitez. Click any file to open on canvas.
+            </p>
+          </div>
+          <IconButton
+            :label="common.refresh"
+            class="size-7"
+            @click="loadVitezDesignFiles()"
+          >
+            <icon-lucide-refresh-cw class="size-3.5" />
+          </IconButton>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
+          <button
+            v-for="file in vitezDesignFiles"
+            :key="file.id"
+            type="button"
+            :disabled="openingVitezDesignId === file.id"
+            class="group flex flex-col overflow-hidden rounded-xl border border-border bg-panel text-left transition-colors hover:border-accent/50 hover:bg-hover disabled:opacity-60"
+            @click="openVitezDesignFile(file)"
+          >
+            <div class="flex aspect-video w-full items-center justify-center bg-panel-field/60 text-muted group-hover:text-accent">
+              <icon-lucide-loader-2 v-if="openingVitezDesignId === file.id" class="size-6 animate-spin" />
+              <icon-lucide-pen-tool v-else class="size-6" />
+            </div>
+            <div class="px-3 py-2.5">
+              <p class="truncate text-xs font-semibold text-surface">{{ file.name }}</p>
+              <p class="mt-0.5 text-[11px] text-muted">
+                {{ Math.max(1, Math.round(file.sizeBytes / 1024)) }} KB · {{ formattedDate(file.updatedAt) }}
+              </p>
+            </div>
+          </button>
+        </div>
+      </section>
 
       <RecentFilesSection
         v-if="!noSearchMatches && places.location.value.kind === 'recent'"
