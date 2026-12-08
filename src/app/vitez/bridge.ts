@@ -12,7 +12,7 @@ import {
 } from '@/app/ai/models'
 import { getActiveEditorStoreOrNull } from '@/app/editor/active-store'
 import { applyPageTheme, THEME_STORAGE_KEY } from '@/app/settings/theme'
-import { fitPageToViewport } from '@/app/editor/viewport'
+import { fitPageToViewport } from '@/app/document/io/browser'
 import { activeTab, createDocumentTab } from '@/app/tabs/state'
 
 function applyVitezModel(modelId?: string): void {
