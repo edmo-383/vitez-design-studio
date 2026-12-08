@@ -1,3 +1,8 @@
+import { watch } from 'vue'
+import type { UIMessage } from 'ai'
+
+import { documentChat } from '@/app/ai/chat/document'
+import { refreshAIProviderStatus, setAPIKey } from '@/app/ai/chat/storage'
 import {
   designCustomAPIType,
   designCustomBaseURL,
@@ -5,8 +10,9 @@ import {
   designModelID,
   designProviderID,
 } from '@/app/ai/models'
-import { refreshAIProviderStatus, setAPIKey } from '@/app/ai/chat/storage'
+import { getActiveEditorStoreOrNull } from '@/app/editor/active-store'
 import { applyPageTheme, THEME_STORAGE_KEY } from '@/app/settings/theme'
+import { createDocumentTab } from '@/app/tabs/state'
 
 function applyVitezModel(modelId?: string): void {
   const baseURL = window.location.origin + '/api/design-studio/v1'
@@ -20,6 +26,99 @@ function applyVitezModel(modelId?: string): void {
   void setAPIKey('vitez-session')
     .then(() => refreshAIProviderStatus())
     .catch(() => undefined)
+}
+
+function postParent(payload: Record<string, unknown>): void {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(payload, window.location.origin)
+  }
+}
+
+function summarizeAssistantMessage(msg: UIMessage | undefined): { text: string; tools: string[] } {
+  if (!msg || !Array.isArray(msg.parts)) return { text: '', tools: [] }
+  const texts: string[] = []
+  const tools: string[] = []
+  for (const part of msg.parts as Array<Record<string, unknown>>) {
+    if (part.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
+      texts.push(part.text)
+    } else if (typeof part.type === 'string' && (part.type.startsWith('tool-') || part.type === 'dynamic-tool')) {
+      const name = typeof part.toolName === 'string' ? part.toolName : part.type.replace(/^tool-/, '')
+      if (name && !tools.includes(name)) tools.push(name)
+    }
+  }
+  return { text: texts.join('\n\n'), tools }
+}
+
+let activeStopWatcher: (() => void) | null = null
+let activeStopChat: (() => void) | null = null
+
+async function driveCanvas(prompt: string, requestId: string): Promise<void> {
+  try {
+    let store = getActiveEditorStoreOrNull()
+    if (!store) {
+      createDocumentTab('design')
+      await new Promise((r) => setTimeout(r, 150))
+      store = getActiveEditorStoreOrNull()
+    }
+    if (!store) {
+      postParent({
+        type: 'vitez:canvas-update',
+        requestId,
+        status: 'error',
+        error: 'Could not open a canvas tab.',
+      })
+      return
+    }
+    const docChat = documentChat(store)
+    let chat = docChat.chat.value
+    if (!chat) {
+      chat = await docChat.session.ensureChat()
+      if (chat) docChat.chat.value = chat
+    }
+    if (!chat) {
+      postParent({
+        type: 'vitez:canvas-update',
+        requestId,
+        status: 'error',
+        error: 'Canvas AI session could not initialize. Try reloading Design Studio.',
+      })
+      return
+    }
+
+    activeStopWatcher?.()
+    activeStopChat = () => void chat.stop().catch(() => undefined)
+
+    const emitSnapshot = (overrideStatus?: string) => {
+      const msgs = chat.messages
+      const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant')
+      const { text, tools } = summarizeAssistantMessage(lastAssistant)
+      postParent({
+        type: 'vitez:canvas-update',
+        requestId,
+        status: overrideStatus ?? chat.status,
+        text,
+        tools,
+        error: chat.error ? String(chat.error.message || chat.error) : undefined,
+      })
+    }
+
+    activeStopWatcher = watch(
+      () => [chat.status, chat.messages.length, JSON.stringify(chat.messages.at(-1)?.parts ?? [])],
+      () => emitSnapshot(),
+      { flush: 'post' },
+    )
+
+    postParent({ type: 'vitez:canvas-update', requestId, status: 'submitted', text: '', tools: [] })
+    await chat.sendMessage({ text: prompt })
+    emitSnapshot(chat.status === 'error' ? 'error' : 'ready')
+  } catch (err) {
+    postParent({
+      type: 'vitez:canvas-update',
+      requestId,
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 export function initVitezBridge(): void {
@@ -40,10 +139,15 @@ export function initVitezBridge(): void {
       applyPageTheme(data.theme)
     } else if (data.type === 'vitez:set-model' && typeof data.modelId === 'string') {
       applyVitezModel(data.modelId)
+    } else if (data.type === 'vitez:drive-canvas' && typeof data.prompt === 'string') {
+      const reqId = typeof data.requestId === 'string' ? data.requestId : String(Date.now())
+      void driveCanvas(data.prompt, reqId)
+    } else if (data.type === 'vitez:stop-canvas') {
+      activeStopChat?.()
+    } else if (data.type === 'vitez:new-canvas') {
+      createDocumentTab('design')
     }
   })
 
-  if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'vitez:studio-ready' }, window.location.origin)
-  }
+  postParent({ type: 'vitez:studio-ready' })
 }
