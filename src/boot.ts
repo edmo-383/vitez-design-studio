@@ -21,6 +21,7 @@ import { toast } from '@/app/shell/ui'
 import { IS_TAURI } from '@/constants'
 
 import App from './App.vue'
+import { initVitezBridge } from '@/app/vitez/bridge'
 import router from './router'
 
 /**
@@ -48,6 +49,7 @@ export async function boot(): Promise<void> {
 
   await router.isReady()
   await nextTick()
+  initVitezBridge()
   const failure = bootErrors.stop()
   if (failure) {
     await reportBootFailure(failure.error)

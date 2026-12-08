@@ -21,7 +21,7 @@ import { pairsAgents } from '@/app/cloud-portal/pairing'
  */
 export function createCloudPortalRouter(context: PortalContext) {
   const router = createRouter({
-    history: createWebHistory(),
+    history: createWebHistory(import.meta.env.BASE_URL),
     routes: [
       {
         path: '/welcome',
