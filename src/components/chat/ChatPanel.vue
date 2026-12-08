@@ -32,6 +32,13 @@ import { useEditorStore } from '@/app/editor/active-store'
 import { useDateFormat } from '@/app/i18n/date'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { openExternalLink, toast } from '@/app/shell/ui'
+import {
+  setVitezCoworkerSession,
+  syncTurnToCoworker,
+  vitezCoworker,
+  vitezCoworkerSessionId,
+  vitezCoworkerSessions
+} from '@/app/vitez/coworker'
 import ChatContextMeter from '@/components/chat/ChatContextMeter.vue'
 import ChatContextWarning from '@/components/chat/ChatContextWarning.vue'
 import ChatCreditBalance from '@/components/chat/ChatCreditBalance.vue'
@@ -486,6 +493,37 @@ function sendWaitingOnShow() {
 onMounted(sendWaitingOnShow)
 onActivated(sendWaitingOnShow)
 
+
+let lastSyncedAssistantId = ''
+function extractMessageText(msg: { parts?: Array<Record<string, unknown>> } | undefined): string {
+  if (!msg || !Array.isArray(msg.parts)) return ''
+  return msg.parts
+    .filter((part) => part.type === 'text' && typeof part.text === 'string')
+    .map((part) => String(part.text).trim())
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+watch(
+  () => status.value,
+  (nextStatus, prevStatus) => {
+    if (nextStatus !== 'ready' || (prevStatus !== 'streaming' && prevStatus !== 'submitted')) return
+    const list = messages.value
+    const lastAssistant = [...list].reverse().find((m) => m.role === 'assistant')
+    if (!lastAssistant || lastAssistant.id === lastSyncedAssistantId) return
+    const lastUser = [...list].reverse().find((m) => m.role === 'user')
+    const userText = extractMessageText(lastUser as { parts?: Array<Record<string, unknown>> } | undefined)
+    const assistantText = extractMessageText(lastAssistant as { parts?: Array<Record<string, unknown>> } | undefined)
+    if (!userText && !assistantText) return
+    lastSyncedAssistantId = lastAssistant.id
+    void syncTurnToCoworker({
+      userText: userText || undefined,
+      assistantText: assistantText || undefined,
+      title: userText.slice(0, 72) || undefined
+    })
+  }
+)
+
 function handleStop() {
   submission.stop()
 }
@@ -497,6 +535,28 @@ function handleStop() {
     data-test-id="chat-panel"
     class="flex min-w-0 flex-1 flex-col overflow-hidden select-text"
   >
+    <div
+      data-test-id="vitez-coworker-bar"
+      class="flex items-center justify-between gap-2 border-b border-border bg-panel/60 px-2.5 py-1.5"
+    >
+      <div class="flex min-w-0 items-center gap-1.5">
+        <span class="flex size-5 shrink-0 items-center justify-center rounded-md bg-accent/12 text-xs">🎨</span>
+        <span class="truncate text-xs font-semibold text-surface">
+          {{ vitezCoworker?.name || 'Product Designer' }}
+        </span>
+      </div>
+      <select
+        v-if="vitezCoworkerSessions.length"
+        aria-label="Product Designer shared thread"
+        class="h-6 max-w-[140px] truncate rounded-md border border-border bg-canvas px-1.5 text-[11px] text-muted focus:border-accent focus:outline-none"
+        :value="vitezCoworkerSessionId"
+        @change="(e) => setVitezCoworkerSession((e.target as HTMLSelectElement).value)"
+      >
+        <option v-for="s in vitezCoworkerSessions" :key="s.id" :value="s.id">
+          {{ s.title }}
+        </option>
+      </select>
+    </div>
     <!-- An open subagent thread names itself in the header's place, with the way back. -->
     <ChatSubagentHeader
       v-if="subagentThread.open.value && subagentThread.transcript.value"

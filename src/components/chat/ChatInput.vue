@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 
 import { providerKind } from '@open-pencil/core/constants'
 import { useSelectionState } from '@open-pencil/vue/editor/selection-state'
@@ -111,6 +111,106 @@ function writeDraft(text: string): void {
   composer.value?.write(text)
 }
 
+
+const voiceState = ref<'idle' | 'recording' | 'transcribing'>('idle')
+const voiceElapsed = ref(0)
+let voiceRecorder: MediaRecorder | null = null
+let voiceStream: MediaStream | null = null
+let voiceChunks: Blob[] = []
+let voiceTimer: ReturnType<typeof setInterval> | null = null
+
+function pickVoiceMime(): string {
+  const candidates = ['audio/webm', 'audio/mp4', 'audio/ogg']
+  for (const mime of candidates) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mime)) return mime
+  }
+  return 'audio/webm'
+}
+
+function formatVoiceTime(sec: number): string {
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+function stopVoiceMedia(): void {
+  if (voiceTimer) {
+    clearInterval(voiceTimer)
+    voiceTimer = null
+  }
+  if (voiceStream) {
+    for (const track of voiceStream.getTracks()) track.stop()
+    voiceStream = null
+  }
+  voiceRecorder = null
+}
+
+async function transcribeVoice(blob: Blob, mimeType: string): Promise<void> {
+  voiceState.value = 'transcribing'
+  const cleanMime = mimeType.split(';')[0]?.trim() || 'audio/webm'
+  try {
+    const res = await fetch(`${window.location.origin}/api/dictation?lang=unknown&mode=codemix`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': cleanMime },
+      body: blob
+    })
+    const data = (await res.json().catch(() => ({}))) as { text?: string; message?: string; error?: string }
+    if (!res.ok) throw new Error(data.message || data.error || `Transcription failed (${res.status})`)
+    const transcript = (data.text ?? '').trim()
+    if (transcript) composer.value?.insert(transcript)
+    else emit('error', 'No speech detected.')
+  } catch (err) {
+    emit('error', err instanceof Error ? err.message : 'Voice transcription failed.')
+  } finally {
+    voiceState.value = 'idle'
+  }
+}
+
+async function toggleVoiceInput(): Promise<void> {
+  if (voiceState.value === 'transcribing') return
+  if (voiceState.value === 'recording') {
+    voiceRecorder?.stop()
+    return
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    emit('error', 'Microphone recording is not supported in this browser.')
+    return
+  }
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const mimeType = pickVoiceMime()
+    voiceChunks = []
+    const mr = new MediaRecorder(voiceStream, { mimeType })
+    voiceRecorder = mr
+    mr.ondataavailable = (ev) => {
+      if (ev.data.size > 0) voiceChunks.push(ev.data)
+    }
+    mr.onstop = () => {
+      const blob = new Blob(voiceChunks, { type: mimeType })
+      voiceChunks = []
+      stopVoiceMedia()
+      if (blob.size > 0) void transcribeVoice(blob, mimeType)
+      else voiceState.value = 'idle'
+    }
+    const startedAt = Date.now()
+    voiceElapsed.value = 0
+    voiceState.value = 'recording'
+    voiceTimer = setInterval(() => {
+      voiceElapsed.value = Math.floor((Date.now() - startedAt) / 1000)
+    }, 500)
+    mr.start()
+  } catch (err) {
+    stopVoiceMedia()
+    voiceState.value = 'idle'
+    emit('error', err instanceof Error ? err.message : 'Microphone permission denied.')
+  }
+}
+
+onBeforeUnmount(() => {
+  stopVoiceMedia()
+})
+
 defineExpose({ restoreDraft, dropFiles, writeDraft })
 
 /** A coding agent sets its own thinking effort, so the composer offers no direct-model levels. */
@@ -203,6 +303,25 @@ const selectedProfileName = computed(
       >
         <icon-lucide-image-plus class="size-4" />
       </IconButton>
+      <button
+        type="button"
+        data-test-id="chat-voice-button"
+        :disabled="disabled || voiceState === 'transcribing'"
+        :title="voiceState === 'recording' ? 'Stop and transcribe' : 'Voice input (English, Malayalam & Manglish)'"
+        :aria-label="voiceState === 'recording' ? 'Stop recording' : 'Voice input'"
+        :class="[
+          'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs transition-colors',
+          voiceState === 'recording'
+            ? 'bg-red-500/15 text-red-600 dark:text-red-400 font-medium'
+            : 'text-muted hover:bg-hover hover:text-surface'
+        ]"
+        @click="toggleVoiceInput()"
+      >
+        <icon-lucide-loader-2 v-if="voiceState === 'transcribing'" class="size-4 animate-spin" />
+        <icon-lucide-square v-else-if="voiceState === 'recording'" class="size-3 fill-current" />
+        <icon-lucide-mic v-else class="size-4" />
+        <span v-if="voiceState === 'recording'" class="tabular-nums">{{ formatVoiceTime(voiceElapsed) }}</span>
+      </button>
     </template>
     <template #model>
       <div class="@container flex min-w-0 items-center gap-0.5">

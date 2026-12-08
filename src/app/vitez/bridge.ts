@@ -17,6 +17,7 @@ import { fitPageToViewport } from "@/app/document/io/browser"
 import { getActiveEditorStoreOrNull } from "@/app/editor/active-store"
 import { applyPageTheme } from "@/app/settings/theme"
 import { activeTab, createDocumentTab } from "@/app/tabs/state"
+import { loadVitezCoworker, setVitezCoworkerSession, vitezCoworkerSessionId } from "@/app/vitez/coworker"
 
 const VITEZ_CONNECTION_ID = "connection-vitez"
 const PANEL_OPEN_AFTER_TAB_CREATE_MS = 150
@@ -37,6 +38,7 @@ const vitezMessageSchema = v.object({
   type: v.string(),
   theme: v.optional(v.picklist(["dark", "light"])),
   collapsed: v.optional(v.boolean()),
+  sessionId: v.optional(v.string()),
 })
 
 function vitezProfileId(modelId: string): AIModelProfileId {
@@ -145,16 +147,66 @@ function postParent(payload: { type: string }): void {
   }
 }
 
-function ensureSidebarCollapseStyle(): void {
-  if (document.getElementById("vitez-studio-sidebar-style")) return
-  const style = document.createElement("style")
-  style.id = "vitez-studio-sidebar-style"
-  style.textContent = "html.vitez-studio-sidebar-collapsed [data-studio-sidebar] { display: none !important; }"
-  document.head.appendChild(style)
+function ensureVitezStyles(): void {
+  if (!document.getElementById("vitez-studio-sidebar-style")) {
+    const style = document.createElement("style")
+    style.id = "vitez-studio-sidebar-style"
+    style.textContent = "html.vitez-studio-sidebar-collapsed [data-studio-sidebar] { display: none !important; }"
+    document.head.appendChild(style)
+  }
+  if (!document.getElementById("vitez-design-parity-style")) {
+    const style = document.createElement("style")
+    style.id = "vitez-design-parity-style"
+    style.textContent = `
+      :root {
+        --color-accent: #25408f;
+        --accent: #25408f;
+      }
+      .dark {
+        --color-accent: #4c6ef5;
+        --accent: #4c6ef5;
+      }
+      [data-test-id="chat-panel"] {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      [data-test-id="chat-panel"] form > div {
+        border-radius: 16px !important;
+        border-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-border, #d8dee9)) !important;
+        box-shadow: 0 2px 10px rgb(15 23 42 / 0.06) !important;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+      [data-test-id="chat-panel"] form > div:focus-within {
+        border-color: var(--color-accent) !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 4px 14px rgb(15 23 42 / 0.08) !important;
+      }
+      [data-test-id="chat-send-button"] {
+        border-radius: 9999px !important;
+        background-color: var(--color-accent) !important;
+        color: #ffffff !important;
+      }
+      [data-test-id="chat-send-button"]:disabled {
+        opacity: 0.42 !important;
+      }
+    `
+    document.head.appendChild(style)
+  }
+}
+
+function installCoworkerSessionHeader(): void {
+  const originalFetch = window.fetch.bind(window)
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
+    if (url.includes("/api/design-studio/v1/chat/completions") && vitezCoworkerSessionId.value) {
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+      headers.set("x-vitez-session-id", vitezCoworkerSessionId.value)
+      return originalFetch(input, { ...init, headers })
+    }
+    return originalFetch(input, init)
+  }
 }
 
 function toggleStudioSidebar(forceCollapsed?: boolean): void {
-  ensureSidebarCollapseStyle()
+  ensureVitezStyles()
   const store = getActiveEditorStoreOrNull()
   if (store) {
     store.state.showUI = typeof forceCollapsed === "boolean" ? !forceCollapsed : !store.state.showUI
@@ -180,8 +232,10 @@ async function clearServiceWorkers(): Promise<void> {
 
 export function initVitezBridge(): void {
   void clearServiceWorkers()
-  ensureSidebarCollapseStyle()
+  ensureVitezStyles()
+  installCoworkerSessionHeader()
   void syncVitezModels()
+  void loadVitezCoworker()
 
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return
@@ -191,6 +245,8 @@ export function initVitezBridge(): void {
 
     if (data.type === "vitez:set-theme" && data.theme) {
       applyPageTheme(data.theme)
+    } else if (data.type === "vitez:set-coworker-session" && typeof data.sessionId === "string") {
+      setVitezCoworkerSession(data.sessionId)
     } else if (data.type === "vitez:toggle-studio-sidebar") {
       toggleStudioSidebar(data.collapsed)
     } else if (data.type === "vitez:toggle-designer-panel") {
