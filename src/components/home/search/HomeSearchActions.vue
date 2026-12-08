@@ -133,14 +133,14 @@ watch(
       </button>
     </div>
   </div>
-  <div v-else class="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-center">
+  <div v-else class="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:flex-wrap md:items-center">
     <AppInput
       ref="searchInput"
       v-model="query"
       type="search"
       name="file-search"
       autocomplete="off"
-      class="md:flex-1"
+      class="min-w-[180px] md:flex-1"
       size="md"
       :density="isTouch ? 'comfortable' : 'compact'"
       :placeholder="files.searchRecentAndStorageFiles"

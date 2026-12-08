@@ -114,7 +114,7 @@ onMounted(() => {
 
     <div v-if="members.length" class="flex flex-col gap-1">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Team members</p>
-      <div class="flex max-h-28 flex-col gap-1 overflow-y-auto">
+      <div class="flex max-h-40 flex-col gap-1 overflow-y-auto">
         <div
           v-for="m in members"
           :key="m.id"
@@ -138,7 +138,7 @@ onMounted(() => {
 
     <div v-if="coworkers.length" class="flex flex-col gap-1">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Coworkers</p>
-      <div class="flex max-h-28 flex-col gap-1 overflow-y-auto">
+      <div class="flex max-h-40 flex-col gap-1 overflow-y-auto">
         <div
           v-for="cw in coworkers"
           :key="cw.id"
@@ -162,7 +162,7 @@ onMounted(() => {
 
     <div v-if="activeRooms.length" class="flex flex-col gap-1">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Live rooms</p>
-      <div class="flex max-h-24 flex-col gap-1 overflow-y-auto">
+      <div class="flex max-h-36 flex-col gap-1 overflow-y-auto">
         <div
           v-for="r in activeRooms"
           :key="r.roomId"

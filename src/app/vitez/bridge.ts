@@ -303,7 +303,7 @@ export function initVitezBridge(): void {
   void syncVitezModels()
   void loadVitezCoworker()
   void syncVitezCollabIdentity()
-  setTimeout(() => void syncCoworkerDesignFiles(), 500)
+  void syncCoworkerDesignFiles()
 
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return

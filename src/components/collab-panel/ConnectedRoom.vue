@@ -125,7 +125,7 @@ onMounted(() => {
 
     <div v-if="members.length" class="flex flex-col gap-1">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Invite team</p>
-      <div class="flex max-h-24 flex-col gap-1 overflow-y-auto">
+      <div class="flex max-h-36 flex-col gap-1 overflow-y-auto">
         <div
           v-for="m in members"
           :key="m.id"
@@ -146,7 +146,7 @@ onMounted(() => {
 
     <div v-if="coworkers.length" class="flex flex-col gap-1">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Call coworker</p>
-      <div class="flex max-h-24 flex-col gap-1 overflow-y-auto">
+      <div class="flex max-h-36 flex-col gap-1 overflow-y-auto">
         <div
           v-for="cw in coworkers"
           :key="cw.id"
