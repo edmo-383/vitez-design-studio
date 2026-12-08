@@ -192,7 +192,9 @@ export function createToolLoopTransport({
     endRun(store, run)
     recording?.fail(error)
     onError?.(error)
-    return 'The provider rejected the request.'
+    console.error('[vitez-design-studio] tool-loop error:', error)
+    const msg = error instanceof Error ? error.message : String(error ?? 'The provider rejected the request.')
+    return msg || 'The provider rejected the request.'
   }
   const transport = new DirectChatTransport({
     agent,

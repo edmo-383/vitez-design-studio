@@ -12,13 +12,13 @@ import {
 } from '@/app/ai/models'
 import { getActiveEditorStoreOrNull } from '@/app/editor/active-store'
 import { applyPageTheme, THEME_STORAGE_KEY } from '@/app/settings/theme'
-import { createDocumentTab } from '@/app/tabs/state'
+import { activeTab, createDocumentTab } from '@/app/tabs/state'
 
 function applyVitezModel(modelId?: string): void {
   const baseURL = window.location.origin + '/api/design-studio/v1'
   designProviderID.value = 'openai-compatible'
   designCustomBaseURL.value = baseURL
-  designCustomAPIType.value = 'chat'
+  designCustomAPIType.value = 'completions'
   if (modelId && modelId.trim()) {
     designCustomModelID.value = modelId.trim()
     designModelID.value = modelId.trim()
@@ -54,6 +54,10 @@ let activeStopChat: (() => void) | null = null
 
 async function driveCanvas(prompt: string, requestId: string): Promise<void> {
   try {
+    if (!activeTab.value || activeTab.value.kind !== 'document') {
+      createDocumentTab('design')
+      await new Promise((r) => setTimeout(r, 200))
+    }
     let store = getActiveEditorStoreOrNull()
     if (!store) {
       createDocumentTab('design')
